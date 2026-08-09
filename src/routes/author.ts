@@ -7,14 +7,6 @@ import { eq } from "drizzle-orm";
 
 const app = new Hono();
 
-interface Author {
-  id: String;
-  firstName: String;
-  lastName: String;
-  birthday?: Date | null;
-  createdAt?: Date;
-}
-
 const createAuthorSchema = z.object({
   firstName: z.string().min(1),
   lastName: z.string().min(1),
@@ -26,8 +18,6 @@ const updateAuthorSchema = z.object({
   lastName: z.string().min(1).optional(),
   birthday: z.coerce.date().nullable().optional(), // null as an option
 });
-
-const authors: Author[] = [];
 
 app.get("/", async (c) => {
   /**
