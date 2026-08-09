@@ -1,94 +1,48 @@
 import { sValidator } from "@hono/standard-validator";
 import { Hono } from "hono";
 import z, { json, success } from "zod";
+import { db } from "../db/db";
+import { AuthorTable } from "../db/schemas";
+import { eq } from "drizzle-orm";
 
 const app = new Hono();
 
 interface Author {
   id: String;
-  first_name: String;
-  last_name: String;
+  firstName: String;
+  lastName: String;
   birthday?: Date | null;
+  createdAt?: Date;
 }
 
 const createAuthorSchema = z.object({
-  first_name: z.string().min(1),
-  last_name: z.string().min(1),
+  firstName: z.string().min(1),
+  lastName: z.string().min(1),
   birthday: z.coerce.date().optional(),
 });
 
 const updateAuthorSchema = z.object({
-  first_name: z.string().min(1).optional(),
-  last_name: z.string().min(1).optional(),
+  firstName: z.string().min(1).optional(),
+  lastName: z.string().min(1).optional(),
   birthday: z.coerce.date().nullable().optional(), // null as an option
 });
 
-const authors: Author[] = [
-  {
-    id: "1",
-    first_name: "Evan",
-    last_name: "Sawayn",
-  },
-  {
-    id: "2",
-    first_name: "Brandi",
-    last_name: "O'Hara",
-  },
-  {
-    id: "3",
-    first_name: "Jessica",
-    last_name: "Orn",
-  },
-  {
-    id: "4",
-    first_name: "Bernadette",
-    last_name: "Wyman",
-  },
-  {
-    id: "5",
-    first_name: "Leo",
-    last_name: "Lubowitz-Kassulke",
-  },
-  {
-    id: "6",
-    first_name: "Belinda",
-    last_name: "Raynor",
-  },
-  {
-    id: "7",
-    first_name: "Jackie",
-    last_name: "Jacobs",
-  },
-  {
-    id: "8",
-    first_name: "Jose",
-    last_name: "Hintz",
-  },
-  {
-    id: "9",
-    first_name: "Wanda",
-    last_name: "Hudson",
-  },
-  {
-    id: "10",
-    first_name: "Colleen",
-    last_name: "Nader",
-  },
-];
+const authors: Author[] = [];
 
-app.get("/", (c) => {
+app.get("/", async (c) => {
   /**
    * List Route: that lists all the things a use has access to
    */
+  const authors = await db.query.AuthorTable.findMany();
   return c.json(authors);
 });
 
-app.get("/:id", (c) => {
+app.get("/:id", async (c) => {
   /**
    * Dynamic parameters with type safety
    */
   const id = c.req.param("id"); // type saftey gaurenteed by hono
-  const author = authors.find((a) => a.id == id);
+  const author = await db.query.AuthorTable.findFirst({ where: { id } });
 
   if (author == null) {
     return c.json(
@@ -102,23 +56,26 @@ app.get("/:id", (c) => {
   return c.json(author);
 });
 
-app.post("/", sValidator("json", createAuthorSchema), (c) => {
+app.post("/", sValidator("json", createAuthorSchema), async (c) => {
   /**
    * Create author endpoint: with Zod validation
    */
   const data = c.req.valid("json");
-  const author = { id: `${authors.length + 1}`, ...data };
-
-  authors.push(author);
+  // destructruing because the .returning() method returns an array of all the inserted values, one value in this case.
+  const [author] = await db.insert(AuthorTable).values(data).returning();
 
   return c.json(author, 201);
 });
 
-app.put("/:id", sValidator("json", updateAuthorSchema), (c) => {
+app.put("/:id", sValidator("json", updateAuthorSchema), async (c) => {
   const id = c.req.param("id");
   const data = c.req.valid("json");
 
-  const author = authors.find((a) => a.id == id);
+  const [author] = await db
+    .update(AuthorTable)
+    .set(data)
+    .where(eq(AuthorTable.id, id))
+    .returning();
 
   if (author == null) {
     return c.json(
@@ -129,28 +86,13 @@ app.put("/:id", sValidator("json", updateAuthorSchema), (c) => {
     );
   }
 
-  if (data.first_name !== undefined) {
-    author.first_name = data.first_name;
-  }
-  if (data.last_name !== undefined) {
-    author.last_name = data.last_name;
-  }
-  if (data.birthday !== undefined) {
-    author.birthday = data.birthday;
-  }
-
   return c.json(author, 200);
 });
 
-app.delete("/:id", (c) => {
+app.delete("/:id", async (c) => {
   const id = c.req.param("id");
-  const index = authors.findIndex((a) => a.id == id);
 
-  if (index === -1) {
-    return c.json({ error: "Author not found" }, 404);
-  }
-
-  authors.splice(index, 1);
+  await db.delete(AuthorTable).where(eq(AuthorTable.id, id));
 
   return c.body(null, 204); // deleted successfully
 });
