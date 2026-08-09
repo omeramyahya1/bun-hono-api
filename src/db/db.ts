@@ -1,6 +1,6 @@
 import { env } from "../data/env";
 import { drizzle } from "drizzle-orm/node-postgres";
-import * as schema from "./schemas";
+import * as schema from "./schema";
 import { relations } from "./relations";
 
 export const db = drizzle({
@@ -10,6 +10,6 @@ export const db = drizzle({
     database: env.DB_NAME,
     user: env.DB_USER,
     host: env.DB_HOST,
-    port: env.PORT,
+    port: env.DB_PORT,
   },
 });
