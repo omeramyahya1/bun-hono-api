@@ -2,7 +2,7 @@ import { sValidator } from "@hono/standard-validator";
 import { Hono } from "hono";
 import z, { json, success } from "zod";
 import { db } from "../db/db";
-import { AuthorTable } from "../db/schemas";
+import { AuthorTable } from "../db/schema";
 import { eq } from "drizzle-orm";
 
 const app = new Hono();
