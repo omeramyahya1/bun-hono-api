@@ -4,6 +4,6 @@
     "types": ["bun"],
     "jsx": "react-jsx",
     "jsxImportSource": "hono/jsx",
-    "rewriteRelativeImportExtensions": true,
+    "rewriteRelativeImportExtensions": true
   }
 }
