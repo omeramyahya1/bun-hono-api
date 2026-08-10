@@ -6,6 +6,7 @@ import { jwt } from "hono/jwt";
 import { env } from "../data/env";
 import { generateApiKey } from "../lib/crypto";
 import { ApiKeyTable } from "../db/schema";
+import { and, eq } from "drizzle-orm";
 
 type JwtEnv = {
   Variables: {
@@ -63,6 +64,18 @@ app.post("/", sValidator("json", createKeySchema), async (c) => {
     },
     201,
   );
+});
+
+app.delete("/:id", async (c) => {
+  const { sub: userId } = c.var.jwtPayload;
+  const id = c.req.param("id");
+
+  await db
+    .delete(ApiKeyTable)
+    .where(and(eq(ApiKeyTable.id, id), eq(ApiKeyTable.userId, userId)))
+    .returning({ id: ApiKeyTable.id });
+
+  return c.body(null, 204);
 });
 
 export default app;
