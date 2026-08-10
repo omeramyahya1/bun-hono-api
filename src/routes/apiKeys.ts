@@ -1,11 +1,11 @@
 import { sValidator } from "@hono/standard-validator";
 import { Hono } from "hono";
-import z, { email } from "zod";
+import z from "zod";
 import { db } from "../db/db";
-import { UserTable, userRoleEnum } from "../db/schema";
-import { hashPassword, verifyPassword } from "../lib/crypto";
-import { sign, jwt } from "hono/jwt";
+import { jwt } from "hono/jwt";
 import { env } from "../data/env";
+import { generateApiKey } from "../lib/crypto";
+import { ApiKeyTable } from "../db/schema";
 
 type JwtEnv = {
   Variables: {
@@ -14,6 +14,10 @@ type JwtEnv = {
 };
 
 const app = new Hono<JwtEnv>(); // for easily accessing jwt properties from the request's context
+
+const createKeySchema = z.object({
+  name: z.string().min(1).max(255),
+});
 
 app.use(jwt({ secret: env.JWT_SECRET, alg: "HS256" })); // decryptor middleware
 
@@ -31,6 +35,34 @@ app.get("/", async (c) => {
   });
 
   return c.json(keys, 200);
+});
+
+app.post("/", sValidator("json", createKeySchema), async (c) => {
+  /**
+   * Users can only see their api key once, if they lose it, they need
+   * to deleted it and make a new one.
+   */
+  const { sub: userId } = c.var.jwtPayload;
+  const { name } = c.req.valid("json");
+  const { raw, hash, prefix } = generateApiKey();
+
+  const [apiKey] = await db
+    .insert(ApiKeyTable)
+    .values({
+      name,
+      userId,
+      keyHash: hash,
+      keyPrefix: prefix,
+    })
+    .returning({ id: ApiKeyTable.id });
+
+  return c.json(
+    {
+      key: raw,
+      id: apiKey.id,
+    },
+    201,
+  );
 });
 
 export default app;
