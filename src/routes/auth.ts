@@ -62,6 +62,7 @@ app.post("/login", sValidator("json", registerSchema), async (c) => {
       email: user.email,
     },
     env.JWT_SECRET,
+    "HS256",
   );
 
   return c.json(token, 201);
