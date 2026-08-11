@@ -1,4 +1,5 @@
 import { pgTable, pgEnum, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { baseColumns } from "./baseColumns";
 
 export const userRoleEnum = pgEnum("user_role", ["user", "admin"]);
 
@@ -7,5 +8,5 @@ export const UserTable = pgTable("users", {
   email: text().notNull().unique(),
   passwordHash: text().notNull(),
   role: userRoleEnum().notNull().default("user"),
-  createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  ...baseColumns,
 });
