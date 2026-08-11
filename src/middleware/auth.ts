@@ -14,7 +14,6 @@ export const apiKeyAuth = createMiddleware<ApiKeyEnv>(async (c, next) => {
    * Middle ware: used to grant access based on API key
    */
   const key = c.req.header("X-API-Key");
-  console.log(`Hello ${key}`);
   if (key == null || key.trim() === "") {
     return c.json({ error: "Missing API Key" }, 401);
   }
