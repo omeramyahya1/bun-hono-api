@@ -1,5 +1,6 @@
 import { pgTable, text, timestamp, uuid, varchar } from "drizzle-orm/pg-core";
 import { UserTable } from "./users";
+import { baseColumns } from "./baseColumns";
 
 export const ApiKeyTable = pgTable("api_keys", {
   id: uuid().notNull().defaultRandom(),
@@ -9,5 +10,5 @@ export const ApiKeyTable = pgTable("api_keys", {
   name: text().notNull(),
   keyHash: text().notNull(), // one way hash
   keyPrefix: varchar({ length: 8 }).notNull(), // first 8 values of the key.
-  createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  ...baseColumns,
 });
