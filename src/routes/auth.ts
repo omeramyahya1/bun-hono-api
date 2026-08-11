@@ -39,7 +39,7 @@ app.post("/register", sValidator("json", registerSchema), async (c) => {
   return c.json(user, 201);
 });
 
-app.post("/login", sValidator("json", registerSchema), async (c) => {
+app.post("/login", sValidator("json", loginSchema), async (c) => {
   const { email, password } = c.req.valid("json");
   const user = await db.query.UserTable.findFirst({ where: { email } });
 
